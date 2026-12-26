@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ex. 3 · 3 - Localização (AR.js)</title>
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.8/aframe/build/aframe-ar.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; }
+      #info {
+        position: fixed; top: 16px; left: 16px; z-index: 3;
+        background: #2b0b3f; color: white; border-radius: 12px; padding: 12px 16px;
+        font: 600 16px sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info">À espera do GPS…</div>
+
+    <a-scene vr-mode-ui="enabled: false"
+             renderer="antialias: true; alpha: true"
+             arjs="sourceType: webcam; videoTexture: true; debugUIEnabled: false">
+      <!-- a câmara move-se com o GPS e roda com o telemóvel -->
+      <a-camera id="camara" far="2000" gps-new-camera="gpsMinDistance: 5; positionMinAccuracy: 1000"></a-camera>
+    </a-scene>
+
+    <script>
+      // quatro objetos, a cerca de 40 metros de onde estou
+      // lat e lon: quantos graus somar à minha posição; rot: virar o objeto para mim
+      var objetos = [
+        { nome: 'Norte', forma: 'a-box',      cor: '#ff2bd6', lat:  0.00036, lon:  0,       rot: 0 },
+        { nome: 'Este',  forma: 'a-sphere',   cor: '#00f0ff', lat:  0,       lon:  0.00048, rot: -90 },
+        { nome: 'Sul',   forma: 'a-cylinder', cor: '#ffd166', lat: -0.00036, lon:  0,       rot: 180 },
+        { nome: 'Oeste', forma: 'a-cone',     cor: '#8a3ffc', lat:  0,       lon: -0.00048, rot: 90 }
+      ];
+      var cena = document.querySelector('a-scene');
+      var info = document.querySelector('#info');
+      var criados = false;
+
+      // este evento acontece sempre que o GPS dá uma posição nova
+      document.querySelector('#camara').addEventListener('gps-camera-update-position', function (e) {
+        info.textContent = 'GPS ativo: roda o telemóvel à tua volta';
+        if (criados) { return; }
+        criados = true;
+
+        objetos.forEach(function (o) {
+          var lugar = document.createElement('a-entity');
+          // coloca o objeto numa latitude e longitude reais
+          lugar.setAttribute('gps-new-entity-place', {
+            latitude: e.detail.position.latitude + o.lat,
+            longitude: e.detail.position.longitude + o.lon
+          });
+          lugar.setAttribute('rotation', '0 ' + o.rot + ' 0');
+          lugar.innerHTML =
+            '<' + o.forma + ' color="' + o.cor + '" scale="6 6 6"></' + o.forma + '>' +
+            '<a-text value="' + o.nome + '" align="center" width="90" color="white" position="0 9 0"></a-text>';
+          cena.appendChild(lugar);
+        });
+      });
+    </script>
+  </body>
+</html>
