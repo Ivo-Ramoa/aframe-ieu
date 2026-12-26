@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ex. 3 · 3 - Localização (AR.js)</title>
     <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <!-- necessário no telemóvel: roda a câmara com os sensores -->
+    <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.8/three.js/build/ar-threex-location-only.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.8/aframe/build/aframe-ar.js"></script>
     <style>
       body { margin: 0; overflow: hidden; }
@@ -13,16 +15,22 @@
         background: #2b0b3f; color: white; border-radius: 12px; padding: 12px 16px;
         font: 600 16px sans-serif;
       }
+      #comecar {
+        position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 1000;
+        background: #8a3ffc; color: white; border: 0; border-radius: 40px; padding: 18px 40px;
+        font: 600 20px sans-serif;
+      }
     </style>
   </head>
   <body>
     <div id="info">À espera do GPS…</div>
+    <button id="comecar">Começar</button>
 
-    <a-scene vr-mode-ui="enabled: false"
+    <a-scene vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"
              renderer="antialias: true; alpha: true"
              arjs="sourceType: webcam; videoTexture: true; debugUIEnabled: false">
       <!-- a câmara move-se com o GPS e roda com o telemóvel -->
-      <a-camera id="camara" far="2000" gps-new-camera="gpsMinDistance: 5; positionMinAccuracy: 1000"></a-camera>
+      <a-camera id="camara" far="2000" gps-new-camera="gpsMinDistance: 5; positionMinAccuracy: 1000; initialPositionAsOrigin: true"></a-camera>
     </a-scene>
 
     <script>
@@ -36,10 +44,21 @@
       ];
       var cena = document.querySelector('a-scene');
       var info = document.querySelector('#info');
+      var camara = document.querySelector('#camara');
       var criados = false;
 
+      // os sensores do telemóvel só podem ser pedidos depois de um toque
+      document.querySelector('#comecar').addEventListener('click', async function () {
+        this.remove();
+        if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
+          try { await DeviceOrientationEvent.requestPermission(true); } catch (erro) { console.log(erro); }
+        }
+        var sensores = camara.components['arjs-device-orientation-controls'];
+        if (sensores) { sensores._orientationControls.connect(); }
+      });
+
       // este evento acontece sempre que o GPS dá uma posição nova
-      document.querySelector('#camara').addEventListener('gps-camera-update-position', function (e) {
+      camara.addEventListener('gps-camera-update-position', function (e) {
         info.textContent = 'GPS ativo: roda o telemóvel à tua volta';
         if (criados) { return; }
         criados = true;
